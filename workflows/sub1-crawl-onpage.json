@@ -1,0 +1,202 @@
+{
+  "id": "szCsSeoCrawl0001",
+  "name": "CS6 · SEO audit · 1 Crawl + on-page checks (rules)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sub-workflow 1 · Crawler + 20 on-page checks\nFetches the page HTML and robots.txt with a real HTTP request (no JavaScript rendering), then a rules engine extracts title, meta, headings, word count, links, images/alt, schema, canonical, robots, hreflang, OG tags and keyword placement and scores 20 checks. No AI in this step, so the score is repeatable.",
+        "height": 240,
+        "width": 440,
+        "color": 5
+      },
+      "id": "9e378eae-cc2d-5a5b-9fb9-f75dc47ae357",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "69559f1a-b762-501a-8122-a96c1cb52df6",
+      "name": "Called by parent workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#fff;border:1px solid #e6ebf3;border-radius:18px;padding:18px 20px;margin:14px 0;text-align:left;box-shadow:0 12px 32px -20px rgba(16,40,90,.28);color:#2b3a52;line-height:1.55\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 8px;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#0f1b2d;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:7px 0;text-align:left;line-height:1.6;color:#2b3a52\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:8px 0 8px 20px;line-height:1.6;color:#2b3a52\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:5px 12px;border-radius:999px;background:' + c + ';color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.01em;box-shadow:0 6px 16px -8px ' + c + '\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;margin-top:8px\">' + rows.map(r => '<tr><td style=\"color:#5b6b80;padding:9px 12px 9px 0;vertical-align:top;border-top:1px solid #eef2f7;width:38%\">' + esc(r[0]) + '</td><td style=\"padding:9px 0;border-top:1px solid #eef2f7;color:#0f1b2d;font-weight:600\">' + esc(r[1]) + '</td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto;border:1px solid #e6ebf3;border-radius:14px;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;text-align:left\"><tr style=\"background:#f3f6fb\">' + head.map(h => '<th style=\"padding:10px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6b80;font-weight:650\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:10px 12px;border-top:1px solid #eef2f7;vertical-align:top;color:#0f1b2d\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;text-align:left;line-height:1.6;color:#6b4e00\"><b style=\"display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b26a00;margin-bottom:4px\">Free-model demo</b>Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<div style=\"margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center\"><a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600;font-size:14px;text-decoration:none\">More live demos</a><a href=\"https://saizul.com/contact/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d5ddea;color:#0f1b2d;font-weight:600;font-size:14px;text-decoration:none\">Build this for my business</a></div><p style=\"margin-top:14px;font-size:12px;color:#8a97aa;text-align:center;line-height:1.55\">Built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by Saizul Amin. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\n\nconst ctx = $input.first().json.ctx; if (!ctx || !ctx.url) throw new Error('Skipped because an earlier step failed.');\nconst u = ctx.url; const origin = u.replace(/^(https?:\\/\\/[^\\/]+).*$/i, '$1');\nreturn [{ json: { ctx, page: u, robots: origin + '/robots.txt', t0: Date.now() } }];"
+      },
+      "id": "53fd9275-0479-53c5-9154-b0a613b80870",
+      "name": "Guard URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.page }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; SaizulSEOAuditDemo/1.0; +https://saizul.com/ai-automation-projects/)"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 5
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "6a90e6f7-762e-508f-96e2-dad3bfa19245",
+      "name": "Fetch page (HTTP)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Guard URL').first().json.robots }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; SaizulSEOAuditDemo/1.0; +https://saizul.com/ai-automation-projects/)"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 5
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "df35bbf9-47bf-53fe-ad79-d0616a514d75",
+      "name": "Fetch robots.txt (HTTP)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#fff;border:1px solid #e6ebf3;border-radius:18px;padding:18px 20px;margin:14px 0;text-align:left;box-shadow:0 12px 32px -20px rgba(16,40,90,.28);color:#2b3a52;line-height:1.55\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 8px;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#0f1b2d;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:7px 0;text-align:left;line-height:1.6;color:#2b3a52\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:8px 0 8px 20px;line-height:1.6;color:#2b3a52\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:5px 12px;border-radius:999px;background:' + c + ';color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.01em;box-shadow:0 6px 16px -8px ' + c + '\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;margin-top:8px\">' + rows.map(r => '<tr><td style=\"color:#5b6b80;padding:9px 12px 9px 0;vertical-align:top;border-top:1px solid #eef2f7;width:38%\">' + esc(r[0]) + '</td><td style=\"padding:9px 0;border-top:1px solid #eef2f7;color:#0f1b2d;font-weight:600\">' + esc(r[1]) + '</td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto;border:1px solid #e6ebf3;border-radius:14px;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;text-align:left\"><tr style=\"background:#f3f6fb\">' + head.map(h => '<th style=\"padding:10px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6b80;font-weight:650\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:10px 12px;border-top:1px solid #eef2f7;vertical-align:top;color:#0f1b2d\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;text-align:left;line-height:1.6;color:#6b4e00\"><b style=\"display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b26a00;margin-bottom:4px\">Free-model demo</b>Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<div style=\"margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center\"><a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600;font-size:14px;text-decoration:none\">More live demos</a><a href=\"https://saizul.com/contact/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d5ddea;color:#0f1b2d;font-weight:600;font-size:14px;text-decoration:none\">Build this for my business</a></div><p style=\"margin-top:14px;font-size:12px;color:#8a97aa;text-align:center;line-height:1.55\">Built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by Saizul Amin. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\n\nconst g = $('Guard URL').first().json; const ctx = g.ctx; const pg = $('Fetch page (HTTP)').first().json || {}; const rb = $input.first().json || {};\nconst ms = Date.now() - g.t0; const status = pg.statusCode || 0;\nif (!status) throw new Error('Could not reach the page (' + clip((pg.error && (pg.error.message || pg.error)) || 'timeout', 120) + ').');\nlet html = String(pg.body || pg.data || '').slice(0, 1500000);\nconst hd = pg.headers || {}; const kw = ctx.keyword.toLowerCase();\nconst dec = s => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '\"').replace(/&#0?39;|&apos;/g, \"'\").replace(/&nbsp;/g, ' ').replace(/&#(\\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&[a-z]+;/g, ' ').replace(/\\s+/g, ' ').trim();\nconst meta = n => { const re = new RegExp('<meta[^>]+(?:name|property)=[\"\\\\\\']' + n + '[\"\\\\\\'][^>]*>', 'i'); const m = html.match(re); if (!m) return ''; const c = m[0].match(/content=[\"']([^\"']*)[\"']/i); return c ? dec(c[1]) : ''; };\nconst title = dec((html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i) || [])[1]);\nconst desc = meta('description'), robotsMeta = meta('robots'), ogt = meta('og:title'), ogi = meta('og:image'), viewport = meta('viewport');\nconst canon = ((html.match(/<link[^>]+rel=[\"']canonical[\"'][^>]*>/i) || [''])[0].match(/href=[\"']([^\"']+)[\"']/i) || [])[1] || '';\nconst lang = (html.match(/<html[^>]*\\slang=[\"']([^\"']+)[\"']/i) || [])[1] || '';\nconst hreflang = (html.match(/<link[^>]+hreflang=/gi) || []).length;\nconst heads = []; for (const m of html.matchAll(/<(h[1-3])[^>]*>([\\s\\S]*?)<\\/\\1>/gi)) { const t = dec(m[2].replace(/<[^>]+>/g, ' ')); if (t) heads.push(m[1].toUpperCase() + ': ' + t.slice(0, 140)); }\nconst h1s = heads.filter(h => h.startsWith('H1')), h2s = heads.filter(h => h.startsWith('H2'));\nconst ld = []; for (const m of html.matchAll(/<script[^>]+application\\/ld\\+json[^>]*>([\\s\\S]*?)<\\/script>/gi)) { for (const t of m[1].matchAll(/\"@type\"\\s*:\\s*\"([^\"]+)\"/g)) if (!ld.includes(t[1])) ld.push(t[1]); }\nconst body = (html.match(/<body[\\s\\S]*<\\/body>/i) || [html])[0];\nconst text = dec(body.replace(/<(script|style|noscript|svg|template)[\\s\\S]*?<\\/\\1>/gi, ' ').replace(/<(nav|footer|header)[\\s\\S]*?<\\/\\1>/gi, ' ').replace(/<[^>]+>/g, ' '));\nconst words = text.split(/\\s+/).filter(w => /[\\p{L}\\p{N}]/u.test(w)); const wc = words.length;\nconst host = ctx.url.replace(/^https?:\\/\\/([^\\/]+).*$/i, '$1').toLowerCase().replace(/^www\\./, '');\nconst links = []; for (const m of body.matchAll(/<a\\s[^>]*href=[\"']([^\"'#]+)[\"'][^>]*>([\\s\\S]*?)<\\/a>/gi)) links.push({ href: m[1], text: dec(m[2].replace(/<[^>]+>/g, ' ')).slice(0, 80) });\nconst isInt = h => h.startsWith('/') && !h.startsWith('//') || h.toLowerCase().replace(/^https?:\\/\\/(www\\.)?/, '').startsWith(host);\nconst internal = links.filter(l => isInt(l.href) && !/^(mailto|tel|javascript):/i.test(l.href)), external = links.filter(l => /^https?:/i.test(l.href) && !isInt(l.href));\nconst imgs = [...body.matchAll(/<img\\s[^>]*>/gi)].map(m => m[0]); const noAlt = imgs.filter(t => !/\\salt=[\"'][^\"']+[\"']/i.test(t)).length;\nconst low = text.toLowerCase(); const kwCount = kw ? low.split(kw).length - 1 : 0; const kwTokens = kw.split(/\\s+/).length;\nconst density = wc ? Math.round(1000 * kwCount * kwTokens / wc) / 10 : 0;\nconst first100 = words.slice(0, 100).join(' ').toLowerCase();\nconst slug = ctx.url.toLowerCase().replace(/^https?:\\/\\/[^\\/]+/, '');\nconst has = s => kw && String(s || '').toLowerCase().includes(kw);\nconst tokIn = s => kw.split(/\\s+/).filter(t => t.length > 2).every(t => String(s).toLowerCase().includes(t));\nconst robotsTxt = String(rb.body || rb.data || ''); const robotsOk = (rb.statusCode || 0) === 200 && robotsTxt.length < 200000 && !/<html/i.test(robotsTxt);\nconst sitemap = robotsOk && /^\\s*sitemap:/im.test(robotsTxt);\nconst C = []; const add = (name, w, st, detail) => C.push({ name, weight: w, status: st, detail: clip(detail, 160) });\nadd('HTTP status 200', 8, status === 200 ? 'pass' : 'fail', 'HTTP ' + status);\nadd('HTTPS', 4, /^https:/i.test(ctx.url) ? 'pass' : 'fail', ctx.url.slice(0, 8));\nadd('Title tag length 30-60', 6, !title ? 'fail' : (title.length >= 30 && title.length <= 60 ? 'pass' : 'warn'), title ? title.length + ' chars: ' + title : 'missing');\nadd('Keyword in title', 7, has(title) ? 'pass' : tokIn(title) ? 'warn' : 'fail', title || 'missing');\nadd('Meta description 70-160', 5, !desc ? 'fail' : (desc.length >= 70 && desc.length <= 160 ? 'pass' : 'warn'), desc ? desc.length + ' chars' : 'missing');\nadd('Keyword in meta description', 4, has(desc) ? 'pass' : tokIn(desc) ? 'warn' : 'fail', desc.slice(0, 120) || 'missing');\nadd('Exactly one H1', 5, h1s.length === 1 ? 'pass' : h1s.length ? 'warn' : 'fail', h1s.length + ' found' + (h1s[0] ? ': ' + h1s[0].slice(4) : ''));\nadd('Keyword in H1', 6, h1s.some(has) ? 'pass' : h1s.some(tokIn) ? 'warn' : 'fail', h1s[0] ? h1s[0].slice(4) : 'no H1');\nadd('At least 3 H2 sections', 4, h2s.length >= 3 ? 'pass' : h2s.length ? 'warn' : 'fail', h2s.length + ' H2');\nadd('Content length', 7, wc >= 800 ? 'pass' : wc >= 300 ? 'warn' : 'fail', wc + ' words in main content');\nadd('Keyword in first 100 words', 5, first100.includes(kw) ? 'pass' : tokIn(first100) ? 'warn' : 'fail', first100.includes(kw) ? 'yes' : 'no');\nadd('Keyword density 0.3-2.5%', 4, density >= 0.3 && density <= 2.5 ? 'pass' : density > 0 ? 'warn' : 'fail', density + '% (' + kwCount + ' exact matches)');\nadd('Keyword words in URL', 4, tokIn(slug) ? 'pass' : kw.split(/\\s+/).some(t => t.length > 2 && slug.includes(t)) ? 'warn' : 'fail', slug || '/');\nadd('Image alt text', 4, !imgs.length ? 'warn' : noAlt === 0 ? 'pass' : noAlt / imgs.length <= .2 ? 'warn' : 'fail', imgs.length + ' images, ' + noAlt + ' without alt');\nadd('Internal links (3+)', 5, internal.length >= 3 ? 'pass' : internal.length ? 'warn' : 'fail', internal.length + ' internal, ' + external.length + ' external');\nadd('Canonical tag', 4, canon ? 'pass' : 'warn', canon || 'missing');\nadd('Indexable (no noindex)', 6, /noindex/i.test(robotsMeta + ' ' + (hd['x-robots-tag'] || '')) ? 'fail' : 'pass', robotsMeta || 'no robots meta (indexable)');\nadd('Structured data (JSON-LD)', 4, ld.length ? 'pass' : 'warn', ld.join(', ') || 'none');\nadd('Open Graph title + image', 3, ogt && ogi ? 'pass' : ogt || ogi ? 'warn' : 'fail', (ogt ? 'og:title ' : '') + (ogi ? 'og:image' : ''));\nadd('Mobile viewport + lang', 3, viewport && lang ? 'pass' : viewport || lang ? 'warn' : 'fail', 'viewport ' + (viewport ? 'yes' : 'no') + ', lang ' + (lang || 'missing'));\nadd('robots.txt with sitemap', 2, sitemap ? 'pass' : robotsOk ? 'warn' : 'fail', robotsOk ? (sitemap ? 'sitemap listed' : 'no Sitemap: line') : 'robots.txt not found');\nconst tot = C.reduce((a, c) => a + c.weight, 0), got = C.reduce((a, c) => a + (c.status === 'pass' ? c.weight : c.status === 'warn' ? c.weight / 2 : 0), 0);\nctx.onpage = { url: ctx.url, status, ms, title, desc, canonical: canon, lang, hreflang, h1: h1s.map(h => h.slice(4)), headings: heads.slice(0, 60), word_count: wc, density,\n  internal_count: internal.length, external_count: external.length, images: imgs.length, images_no_alt: noAlt, schema: ld, server: hd.server || '',\n  internal_links: internal.slice(0, 40).map(l => ({ href: l.href.slice(0, 160), text: l.text })), text_sample: words.slice(0, 220).join(' '),\n  checks: C, score: Math.round(100 * got / tot), js_heavy: wc < 150 && /<script/i.test(html) };\nreturn [{ json: { ctx } }];"
+      },
+      "id": "99cc6642-d7e2-50a1-880d-d491e197d989",
+      "name": "On-page rules engine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Called by parent workflow": {
+      "main": [
+        [
+          {
+            "node": "Guard URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guard URL": {
+      "main": [
+        [
+          {
+            "node": "Fetch page (HTTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch page (HTTP)": {
+      "main": [
+        [
+          {
+            "node": "Fetch robots.txt (HTTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch robots.txt (HTTP)": {
+      "main": [
+        [
+          {
+            "node": "On-page rules engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Dhaka",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}
